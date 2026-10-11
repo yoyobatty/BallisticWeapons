@@ -987,7 +987,7 @@ simulated function SetWeaponAttachment(xWeaponAttachment NewAtt)
 		if (HasAnim(BAtt.IdleRifleAnim))
 			IdleRifleAnim = Batt.IdleRifleAnim;
 		else
-			IdleHeavyAnim = 'Idle_Rifle';
+			IdleRifleAnim = 'Idle_Rifle';
 		
 		FireHeavyBurstAnim = BAtt.SingleFireAnim;
 		FireHeavyRapidAnim = BAtt.RapidFireAnim;
@@ -1006,13 +1006,19 @@ simulated function SetWeaponAttachment(xWeaponAttachment NewAtt)
 		
 		MeleeAnim = BAtt.MeleeStrikeAnim;
 		
-		IdleRestAnim = BAtt.IdleHeavyAnim;
+		// (a model that has not got the weapon's own stance rests as the stock pawn does: it was told to play the
+		// missing sequence, stood without one and logged a warning each time)
+		if (HasAnim(BAtt.IdleHeavyAnim))
+			IdleRestAnim = BAtt.IdleHeavyAnim;
+		else
+			IdleRestAnim = default.IdleRestAnim;
 	
 		if (BallisticMeleeAttachment(NewAtt) != None)
 		{
 			MeleeAltAnim = BallisticMeleeAttachment(NewAtt).MeleeAltStrikeAnim;
 			IdleWeaponAnim = IdleHeavyAnim;
-			IdleRifleAnim = BallisticMeleeAttachment(NewAtt).MeleeBlockAnim;
+			if (HasAnim(BallisticMeleeAttachment(NewAtt).MeleeBlockAnim))
+				IdleRifleAnim = BallisticMeleeAttachment(NewAtt).MeleeBlockAnim;
 		}
 
 		else 
@@ -1271,11 +1277,14 @@ simulated function StartFiring(bool bHeavy, bool bRapid)
 	else
 		FireAnim = MeleeAltAnim;
 
+	// (the strikes are the mod's own animations as well, and the stock ones have nothing like them)
+	if (HasAnim(FireAnim))
+	{
+		AnimBlendParams(1, 1.0, 0.0, 0.2, FireRootBone);
 
-    AnimBlendParams(1, 1.0, 0.0, 0.2, FireRootBone);
-
-	PlayAnim(FireAnim,, 0.0, 1);
-	FireState = FS_PlayOnce;
+		PlayAnim(FireAnim,, 0.0, 1);
+		FireState = FS_PlayOnce;
+	}
 
     IdleTime = Level.TimeSeconds;
 }
@@ -2665,6 +2674,12 @@ simulated function Setup(xUtil.PlayerRecord rec, optional bool bLoadNow)
     else if (PlayerReplicationInfo.CharacterName ~= "Jakob")
 		rec = class'xUtil'.static.FindPlayerRecord("JakobB");
 	*/
+
+	// A character this machine has no record of becomes the default one, as it does for the stock pawn. The check for
+	// it went out with the block above, and such a player was left the way the pawn is made: none of a character's
+	// skins, sounds or animations, and two warnings in the log for every time he spawned
+	if (rec.Species == None)
+		rec = class'xUtil'.static.FindPlayerRecord(GetDefaultCharacter());
 
 	// If you're using an advantage-conferring skin you're going to be as bright as the bloody Sun
     // this check is fine - it won't break clients and I guarantee they won't even notice it
