@@ -4406,6 +4406,9 @@ function GiveTo(Pawn Other, optional Pickup Pickup)
         Super(Inventory).GiveTo(Other);
         bPossiblySwitch = true;
         W = self;
+		// whoever made the weapon said so after PostNetBeginPlay had read it: a remote owner gets it with the weapon,
+		// the player on this machine needs it here
+		bDeferInitialSwitch = bServerDeferInitialSwitch;
 		if (Pickup != None && BallisticWeaponPickup(Pickup) != None)
 		{
 			//log("gun received with Layout "$BallisticWeaponPickup(Pickup).LayoutIndex$" and Camo "$BallisticWeaponPickup(Pickup).CamoIndex); 
@@ -4578,16 +4581,17 @@ simulated function ClientWeaponSet(bool bPossiblySwitch)
     if( Instigator.PendingWeapon != None && Instigator.PendingWeapon.bForceSwitch ) 
         return;
 
+    // we don't want to do this in loadout - we want to set our desired weapon only:
+    // the others neither come up when nothing is held nor take over from it by their priority
+    if (bDeferInitialSwitch)
+    {
+        bDeferInitialSwitch = false;
+        return;
+    }
+
     // if there is no active weapon, use this one
-    // we don't want to do this in loadout - we want to set our desired weapon only
     if( Instigator.Weapon == None ) 
     {
-        if (bDeferInitialSwitch)
-        {
-            bDeferInitialSwitch = false;
-            return;
-        }
-
         Instigator.PendingWeapon = self;
         Instigator.ChangedWeapon();
     }
