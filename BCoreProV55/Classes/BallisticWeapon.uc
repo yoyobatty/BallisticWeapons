@@ -335,7 +335,6 @@ var() float 				ScopeXScale;			// Corrects for legacy scopes made for full-scree
 var() float					ScopeScale;				// General scaler for scope texture draw
 var() name					ZoomInAnim;				// Anim to play for raising weapon to view through Scope or sights
 var() name					ZoomOutAnim;			// Anim to play when lowering weapon after viewing through scope or sights
-var() globalconfig float 	ZoomTimeMod;			// Multiplier for sighting/zooming
 var() BUtil.FullSound		ZoomInSound;			// Sound when zooming in
 var() BUtil.FullSound		ZoomOutSound;			// Sound when zooming out
 var() float					SightDisplayFOV;		// DisplayFOV for drawing gun in scope/sight view. Default property setting is now ignored.
@@ -848,6 +847,12 @@ simulated function GenerateCamo(byte Index)
 	}
 }
 
+// What this weapon's magazine holds under the server's Magazine Scale
+simulated final function int GetMagCapacity()
+{
+	return class'BallisticReplicationInfo'.static.ScaleMagAmmo(WeaponParams.MagAmmo);
+}
+
 simulated function OnWeaponParamsChanged()
 {
     local int i;
@@ -855,23 +860,25 @@ simulated function OnWeaponParamsChanged()
 	
     assert(WeaponParams != None);
 
-	SightingTime 				= WeaponParams.SightingTime / ZoomTimeMod;
-	default.SightingTime 		= WeaponParams.SightingTime / ZoomTimeMod;
+	// How fast sights go up is the server's rule (Aim Speed Scale). It was each player's own setting, and a
+	// server takes a client's word for when its sights are up
+	SightingTime 				= class'BallisticReplicationInfo'.static.ScaleTime(WeaponParams.SightingTime, class'BallisticReplicationInfo'.default.AimSpeedScale);
+	default.SightingTime 		= SightingTime;
 
     // Only the SERVER initializes live MagAmmo.
     // Clients use the replicated value coming from the server via ClientSetMagAmmo.
     // Without this guard, client PostNetBeginPlay.Initialize resets MagAmmo to full,
     // overwriting the replicated value from a dropped weapon pickup.
 	if (Role == ROLE_Authority)
-		MagAmmo = WeaponParams.MagAmmo;
+		MagAmmo = GetMagCapacity();
 	//log("OnWeaponParamsChanged MagAmmo set to " $MagAmmo$ " for "$GetHumanReadableName());
-	default.MagAmmo				= WeaponParams.MagAmmo;
+	default.MagAmmo				= GetMagCapacity();
 	
 	bMagPlusOne					= WeaponParams.bMagPlusOne;
 	default.bMagPlusOne			= WeaponParams.bMagPlusOne;
 
-	PlayerSpeedFactor 			= WeaponParams.PlayerSpeedFactor;
-	default.PlayerSpeedFactor	= WeaponParams.PlayerSpeedFactor;
+	PlayerSpeedFactor 			= class'BallisticReplicationInfo'.static.ScaleSpeedFactor(WeaponParams.PlayerSpeedFactor, class'BallisticReplicationInfo'.default.WeaponWeightScale);
+	default.PlayerSpeedFactor	= PlayerSpeedFactor;
 
 	PlayerJumpFactor 			= WeaponParams.PlayerJumpFactor;
 	//default.PlayerJumpFactor	= WeaponParams.PlayerJumpFactor;
@@ -1213,7 +1220,7 @@ simulated function AnimEnded (int Channel, name anim, float frame, float rate)
 	// Shovel loop ended, start it again
 	if (ReloadState == RS_PostShellIn)
 	{
-		if (MagAmmo - (int(!bNeedCock) * int(!bNonCocking) * int(bMagPlusOne))  >= WeaponParams.MagAmmo || Ammo[0].AmmoAmount < 1 )
+		if (MagAmmo - (int(!bNeedCock) * int(!bNonCocking) * int(bMagPlusOne))  >= GetMagCapacity() || Ammo[0].AmmoAmount < 1 )
 		{
 			PlayShovelEnd();
 			ReloadState = RS_EndShovel;
@@ -1614,7 +1621,7 @@ simulated function Notify_ShellIn()
 		ReloadState = RS_PostShellIn;
 		if (Role == ROLE_Authority)
 		{
-			AmmoNeeded = Min(ShovelIncrement, WeaponParams.MagAmmo - MagAmmo + (int(!bNeedCock) * int(bMagPlusOne) * int(!bNonCocking) * int(MagAmmo > 0)));
+			AmmoNeeded = Min(ShovelIncrement, GetMagCapacity() - MagAmmo + (int(!bNeedCock) * int(bMagPlusOne) * int(!bNonCocking) * int(MagAmmo > 0)));
 
 			if (AmmoNeeded > Ammo[0].AmmoAmount)
 				MagAmmo+=Ammo[0].AmmoAmount;
@@ -1644,7 +1651,7 @@ simulated function Notify_ClipIn()
 	class'BUtil'.static.PlayFullSound(self, ClipInSound, true);
 	if (level.NetMode != NM_Client)
 	{
-		AmmoNeeded = WeaponParams.MagAmmo - MagAmmo + (int(!bNeedCock) * int(bMagPlusOne) * int(!bNonCocking) * int(MagAmmo > 0));
+		AmmoNeeded = GetMagCapacity() - MagAmmo + (int(!bNeedCock) * int(bMagPlusOne) * int(!bNonCocking) * int(MagAmmo > 0));
 		if (AmmoNeeded > Ammo[0].AmmoAmount)
 			MagAmmo+=Ammo[0].AmmoAmount;
 		else
@@ -2159,7 +2166,7 @@ simulated final function StopScopeView(optional bool bNoAnim)
 simulated function PlayScopeDown(optional bool bNoAnim)
 {
 	if (!bNoAnim && HasAnim(ZoomOutAnim))
-	    SafePlayAnim(ZoomOutAnim, ZoomTimeMod);
+	    SafePlayAnim(ZoomOutAnim, class'BallisticReplicationInfo'.default.AimSpeedScale);
 	else if (SightingState == SS_Active || SightingState == SS_Raising)
 		SightingState = SS_Lowering;
 
@@ -2173,7 +2180,7 @@ simulated function PlayScopeDown(optional bool bNoAnim)
 simulated function PlayScopeUp()
 {
 	if (HasAnim(ZoomInAnim))
-	    SafePlayAnim(ZoomInAnim, ZoomTimeMod);
+	    SafePlayAnim(ZoomInAnim, class'BallisticReplicationInfo'.default.AimSpeedScale);
 	else
 		SightingState = SS_Raising;
 
@@ -3569,7 +3576,7 @@ function ServerStartReload (optional byte i)
 	if (ReloadState != RS_None)
 		return;
 		
-	if (MagAmmo >= WeaponParams.MagAmmo + (int(!bNeedCock) * int(bMagPlusOne) * int(!bNonCocking)))
+	if (MagAmmo >= GetMagCapacity() + (int(!bNeedCock) * int(bMagPlusOne) * int(!bNonCocking)))
 	{
 		if (bNeedCock)
 			ServerCockGun(0);
@@ -3951,7 +3958,7 @@ simulated function BringUp(optional Weapon PrevWeapon)
 	AimComponent.OnWeaponSelected();
 
 	if (WeaponParams != None)
-		Instigator.WalkingPct = WeaponParams.SightMoveSpeedFactor;
+		Instigator.WalkingPct = class'BallisticReplicationInfo'.static.ScaleSpeedFactor(WeaponParams.SightMoveSpeedFactor, class'BallisticReplicationInfo'.default.AimMoveScale);
 
 	if (Role == ROLE_Authority)
 	{
@@ -4139,7 +4146,7 @@ simulated function float RateSelf()
 	{
 		CurrentRating = Instigator.Controller.RateWeapon(self);
 		if (!bNoMag){
-			if(!HasNonMagAmmo(255) && MagAmmo < WeaponParams.MagAmmo / 4)
+			if(!HasNonMagAmmo(255) && MagAmmo < GetMagCapacity() / 4)
 				CurrentRating /= (1+AIReloadTime);
 //				CurrentRating = CurrentRating * 0.25;
 			else if (MagAmmo <= 0)
@@ -4203,7 +4210,7 @@ function bool BotReload(optional bool bForced)
 // Is reloading a good idea???
 function bool BotShouldReload ()
 {
-	if ( (Level.TimeSeconds - AIController(Instigator.Controller).LastSeenTime > AIReloadTime + AIReloadTime * (MagAmmo/WeaponParams.MagAmmo)) &&
+	if ( (Level.TimeSeconds - AIController(Instigator.Controller).LastSeenTime > AIReloadTime + AIReloadTime * (MagAmmo/GetMagCapacity())) &&
 		 (Level.TimeSeconds - Instigator.LastPainTime > AIReloadTime) )
 		return true;
 	return false;
@@ -5745,7 +5752,7 @@ simulated function GetAmmoCount(out float MaxAmmoPrimary, out float CurAmmoPrima
 	}
 	else
 	{
-		MaxAmmoPrimary = WeaponParams.MagAmmo;
+		MaxAmmoPrimary = GetMagCapacity();
 		CurAmmoPrimary = MagAmmo;
 	}
 }
@@ -6654,7 +6661,6 @@ defaultproperties
      MaxZoom=2.000000
      ZoomStages=2
 	 SightBobScale=0.15f
-	 ZoomTimeMod=1.000000
 	 
      SMuzzleFlashOffset=(X=25.000000,Z=-15.000000)
      MagEmptyColor=(B=50,G=50,R=255,A=150)
