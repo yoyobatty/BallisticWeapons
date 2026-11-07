@@ -25,6 +25,8 @@ defaultproperties
 
 	bWeaponJumpOffsetting=True
 	bLongWeaponOffsetting=False
+	// the crosshair can't show where the gun's sway has it pointing, in first or third person
+	bCrosshairCanFollowAim=False
 	bNoReloading=False
 	bAlternativePickups=False
 
