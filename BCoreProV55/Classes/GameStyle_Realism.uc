@@ -17,10 +17,6 @@ defaultproperties
 
 	bWeaponJumpOffsetting=True
 	bLongWeaponOffsetting=True
-	// the crosshair can't show where the gun's sway has it pointing: first person shows the middle of the screen, third person
-	// where the view meets the world, so neither shows more than the other
-	bCrosshairCanFollowAim=False
-	bCrosshairCanFollowAimDefault=False
 	bNoReloading=False
 	bAlternativePickups=True
 

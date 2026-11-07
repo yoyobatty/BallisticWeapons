@@ -94,7 +94,7 @@ var() config float			SprintSpeedFactor;
 var() config float			JumpDrain;
 var bool					bFireEndsSprint;			// Fire pressed in a sprint ends it, and the gun comes back to shoot
 var bool					bSightsEndSprint;			// The sight key ends a sprint and the sights come up
-var bool					bCrosshairCanFollowAim;	// Players may have the crosshair follow the gun's aim (first and third person)
+var bool					bFirstPersonCrosshairAim;	// Players may have the crosshair follow the gun's aim in first person
 
 //=============================================================================
 // CROUCH SLIDING
@@ -206,7 +206,7 @@ var struct SprintRep
 	var() config float			JumpDrain;
 	var bool					bFireEndsSprint;
 	var bool					bSightsEndSprint;
-	var bool					bCrosshairCanFollowAim;
+	var bool					bFirstPersonCrosshairAim;
 } SRep;
 
 replication
@@ -342,7 +342,7 @@ final function BindToReplication()
 	SRep.JumpDrain						= JumpDrain;
 	SRep.bFireEndsSprint				= bFireEndsSprint;
 	SRep.bSightsEndSprint				= bSightsEndSprint;
-	SRep.bCrosshairCanFollowAim		= bCrosshairCanFollowAim;
+	SRep.bFirstPersonCrosshairAim		= bFirstPersonCrosshairAim;
 
 }
 
@@ -428,7 +428,7 @@ simulated final function BindFromReplication()
 	JumpDrain					= SRep.JumpDrain;
 	bFireEndsSprint					= SRep.bFireEndsSprint;
 	bSightsEndSprint				= SRep.bSightsEndSprint;
-	bCrosshairCanFollowAim		= SRep.bCrosshairCanFollowAim;
+	bFirstPersonCrosshairAim		= SRep.bFirstPersonCrosshairAim;
 }
 
 simulated final function BindDefaults()
@@ -502,7 +502,7 @@ simulated final function BindDefaults()
 	class.default.JumpDrain				= JumpDrain;
 	class.default.bFireEndsSprint				= bFireEndsSprint;
 	class.default.bSightsEndSprint				= bSightsEndSprint;
-	class.default.bCrosshairCanFollowAim		= bCrosshairCanFollowAim;
+	class.default.bFirstPersonCrosshairAim		= bFirstPersonCrosshairAim;
 
 	class.default.bHealthRegeneration			= bHealthRegeneration;
 	class.default.bShieldRegeneration			= bShieldRegeneration;
@@ -602,7 +602,7 @@ defaultproperties
 	bWeaponJumpOffsetting=True
 	bLongWeaponOffsetting=False
 	bFireEndsSprint=False
-	bCrosshairCanFollowAim=True
+	bFirstPersonCrosshairAim=True
 	bSightsEndSprint=False
 	bNoReloading=False
 	bNoRandomCamo=True

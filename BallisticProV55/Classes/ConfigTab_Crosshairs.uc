@@ -346,7 +346,7 @@ defaultproperties
 		Caption="Crosshair Follows Aim"
 		OnCreateComponent=co_CrosshairAimCombo.InternalOnCreateComponent
 		IniOption="@Internal"
-		Hint="Whether the crosshair goes where a shot would land, following sway, recoil and the drop of a sprint. Third Person Only does it in third person, First and Third Person in first person too. Off: the middle of the screen in first person, and in third person where you are looking, which is right at any distance (the camera is beside your eyes). A server can forbid following: Realism and Tactical do unless the server changes it."
+		Hint="Whether the crosshair goes where a shot would land, following sway, recoil and the drop of a sprint. In third person the camera is off the line of fire, so Third Person Only shows what your shots would hit there. First and Third Person does the same in first person, if the server allows it."
 		WinTop=0.085000
 		WinLeft=0.020000
 		WinWidth=0.470000
