@@ -69,7 +69,8 @@ var() config float			SprintSpeedFactor;
 var() config float			JumpDrain;
 var() config bool			bFireEndsSprint;		// Fire pressed in a sprint ends it, and the gun comes back to shoot. Off: it fires from where the sprint holds it
 var() config bool			bSightsEndSprint;		// The sight key ends a sprint and the sights come up. Off: no sights until the sprint is over
-var() config bool			bFirstPersonCrosshairAim;	// Players may have the crosshair follow the gun's aim in first person
+var() config bool			bCrosshairCanFollowAim;	// Players may have the crosshair follow the gun's aim (first and third person)
+var() const bool			bCrosshairCanFollowAimDefault;	// bCrosshairCanFollowAim of this style before any config: the menu's DEFAULTS
 
 //=============================================================================
 // KILL REWARD
@@ -125,7 +126,7 @@ static protected function FillReplicationInfo(BallisticReplicationInfo rep)
 	rep.JumpDrain 					= default.JumpDrain;
 	rep.bFireEndsSprint				= default.bFireEndsSprint;
 	rep.bSightsEndSprint			= default.bSightsEndSprint;
-	rep.bFirstPersonCrosshairAim	= default.bFirstPersonCrosshairAim;
+	rep.bCrosshairCanFollowAim	= default.bCrosshairCanFollowAim;
 
 	rep.HealthKillReward			= default.HealthKillReward;
 	rep.KillRewardHealthMax			= default.KillRewardHealthMax;
@@ -138,6 +139,7 @@ defaultproperties
 	bWeaponJumpOffsetting=True
 	bLongWeaponOffsetting=True
 	bFireEndsSprint=False
-	bFirstPersonCrosshairAim=True
+	bCrosshairCanFollowAim=True
+	bCrosshairCanFollowAimDefault=True
 	bSightsEndSprint=False
 }

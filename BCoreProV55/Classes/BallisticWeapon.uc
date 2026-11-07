@@ -105,7 +105,7 @@ const CROSSHAIR_FAR_SIZE = 0.55;
 
 enum ECrosshairAim
 {
-	CHA_Off,			// The crosshair stays in the middle of the screen
+	CHA_Off,			// It doesn't show the sway: the middle of the screen in first person, where the view's line meets the world in third
 	CHA_ThirdPerson,	// It goes where a shot would land in third person, where the camera is off the line of fire
 	CHA_Always			// It goes there in first person as well, following sway, recoil and the sprint offset
 };
@@ -168,6 +168,8 @@ var() globalconfig	byte			MaxInventoryCapacity;   // total InventorySize player 
 
 var	float						CrosshairAimTime;				// When CrosshairAimEnd was last worked out
 var	vector						CrosshairAimEnd;				// Where a shot fired now would land (see GetCrosshairHit)
+var	float						CrosshairViewTime;				// When CrosshairViewEnd was last worked out
+var	vector						CrosshairViewEnd;				// Where the view's line meets the world (GetCrosshairHit(true))
 var	float						CrosshairSize;					// What the crosshair's size is now for how far off that is
 var	float						CrosshairSizeTime;				// When CrosshairSize was last worked out
 
@@ -6340,10 +6342,24 @@ simulated function DrawCrosshairs(Canvas C)
 }
 
 // Where a shot fired now would land: the line of fire from the eyes, with the gun's aim and recoil, to what it meets
-// first. Worked out once a frame
-simulated final function vector GetCrosshairHit()
+// first. With bViewLine, where the view's own line from the eyes meets the world instead: the shot without what the
+// gun's sway and recoil add to it, which is what the middle of the screen shows in first person. Worked out once a frame
+simulated final function vector GetCrosshairHit(optional bool bViewLine)
 {
 	local vector Start, HitLocation, HitNormal;
+
+	if (bViewLine)
+	{
+		if (CrosshairViewTime != Level.TimeSeconds)
+		{
+			CrosshairViewTime = Level.TimeSeconds;
+			Start = Instigator.Location + Instigator.EyePosition();
+			CrosshairViewEnd = Start + 20000 * Vector(GetPlayerAim());
+			if (Instigator.Trace(HitLocation, HitNormal, CrosshairViewEnd, Start, true) != None)
+				CrosshairViewEnd = HitLocation;
+		}
+		return CrosshairViewEnd;
+	}
 
 	if (CrosshairAimTime != Level.TimeSeconds)
 	{
@@ -6356,23 +6372,36 @@ simulated final function vector GetCrosshairHit()
 	return CrosshairAimEnd;
 }
 
-// Where on the screen (X, Y) the crosshair goes, if it is to go where the shot lands (BC_CrosshairSettings: in third person
-// the camera is off the line of fire, in first person the gun moves off it). A server can keep it in the middle in first
-// person, where it would show what sway hides. The HUD's own crosshair uses it too (BallisticPawn)
+// Whether the crosshair shows where the gun's sway and recoil have a shot going: the player's Crosshair Follows Aim
+// (BC_CrosshairSettings), as far as the server's rule lets it (bCrosshairCanFollowAim, off by default in Realism and Tactical)
+simulated final function bool CrosshairFollowsAim(PlayerController PC)
+{
+	if (class'BC_CrosshairSettings'.default.CrosshairAim == ECrosshairAim.CHA_Off || !class'BallisticReplicationInfo'.default.bCrosshairCanFollowAim)
+		return false;
+	return PC.bBehindView || class'BC_CrosshairSettings'.default.CrosshairAim == ECrosshairAim.CHA_Always;
+}
+
+// Where on the screen (X, Y) the crosshair goes, if not in the middle. Where the shot lands, if it follows the aim (see
+// CrosshairFollowsAim; in first person the gun moves off the middle). Otherwise in third person where the view's line
+// meets the world: the camera is beside the eyes, so the middle of the screen is only right far off, and the sway stays
+// hidden as in first person. False: the middle. The HUD's own crosshair uses it too (BallisticPawn)
 simulated final function bool GetCrosshairAim(Canvas C, out float X, out float Y)
 {
 	local PlayerController PC;
 	local vector P;
 
-	if (Instigator == None || class'BC_CrosshairSettings'.default.CrosshairAim == ECrosshairAim.CHA_Off)
+	if (Instigator == None)
 		return false;
 	PC = PlayerController(Instigator.Controller);
 	if (PC == None || PC.ViewTarget != Instigator)
 		return false;
-	if (!PC.bBehindView && (class'BC_CrosshairSettings'.default.CrosshairAim != ECrosshairAim.CHA_Always || !class'BallisticReplicationInfo'.default.bFirstPersonCrosshairAim))
-		return false;
 
-	P = C.WorldToScreen(GetCrosshairHit());
+	if (CrosshairFollowsAim(PC))
+		P = C.WorldToScreen(GetCrosshairHit());
+	else if (PC.bBehindView)
+		P = C.WorldToScreen(GetCrosshairHit(true));
+	else
+		return false;
 	X = P.X;
 	Y = P.Y;
 	return true;
@@ -6396,7 +6425,9 @@ simulated final function float GetCrosshairDistanceScale()
 
 	if (CrosshairSizeTime != Level.TimeSeconds)
 	{
-		Wanted = CrosshairDistanceScale(VSize(GetCrosshairHit() - (Instigator.Location + Instigator.EyePosition())));
+		// to what the crosshair is on: the shot's distance would give the sway away when it is hidden
+		Wanted = CrosshairDistanceScale(VSize(GetCrosshairHit(PlayerController(Instigator.Controller) == None
+			|| !CrosshairFollowsAim(PlayerController(Instigator.Controller))) - (Instigator.Location + Instigator.EyePosition())));
 		CrosshairSize += (Wanted - CrosshairSize) * (1 - Exp((CrosshairSizeTime - Level.TimeSeconds) * 15));
 		CrosshairSizeTime = Level.TimeSeconds;
 	}
