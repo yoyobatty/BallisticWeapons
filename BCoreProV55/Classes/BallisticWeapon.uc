@@ -3387,8 +3387,21 @@ function UpdateSpeed()
 
 function ServerMeleeHold()
 {
+	local name Anim;
+	local float Frame, Rate;
+
 	if (MeleeFireMode == None || !HasAnim(MeleeFireMode.FireAnim))
 		return;
+	if (Instigator == None || Instigator.Weapon != self)
+		return;
+	// The client holds again once its own strike has ended: refuse a hold while this strike has barely started,
+	// or a modified client could strike as fast as it sends hold and release
+	if (MeleeState == MS_Strike)
+	{
+		GetAnimParams(0, Anim, Frame, Rate);
+		if (Anim == MeleeFireMode.FireAnim && Frame < 0.5)
+			return;
+	}
 	//PlayerController(InstigatorController).ClientMessage("ServerMeleeHold");
 	MeleeState = MS_Held;
 	ReloadState = RS_None;
@@ -3432,6 +3445,9 @@ simulated function MeleeReleaseImpl()
 
 final function ServerMeleeRelease()
 {
+	// A strike only follows a hold the server accepted
+	if (MeleeFireMode == None || MeleeState != MS_Held)
+		return;
 	//PlayerController(InstigatorController).ClientMessage("ServerMeleeRelease");
 	MeleeState = MS_Strike;
 	if (Instigator.IsLocallyControlled())
@@ -4528,7 +4544,9 @@ function bool BotFire(bool bFinished, optional name FiringMode)
 	if (!bNoMag && (bNeedReload || MagAmmo < 1))
 		BotReload(true);
 	else
-		Super.BotFire(bFinished, FiringMode);
+		return Super.BotFire(bFinished, FiringMode);
+
+	return false;
 }
 
 simulated function bool StartFire(int Mode)
@@ -5621,9 +5639,10 @@ simulated final function OnDisplaceEnd()
 		ScopeBackUp();
 }
 
+// The client always asks for 0.1; its number is not used, as it divides the turn chaos
 final function ServerReaim(float deltaTime)
 {
-	AimComponent.Reaim(deltaTime);
+	AimComponent.Reaim(0.1);
 	AimComponent.ForceReaim();
 }
 
@@ -5637,9 +5656,10 @@ simulated final function ZeroAim (float TimeMod)
 	ServerZeroAim(TimeMod);
 }
 
+// The client sends its SightingTime: never zero faster than that, or the aim would snap to the middle at once
 final function ServerZeroAim (float TimeMod)
 {
-	AimComponent.ZeroAim(TimeMod);
+	AimComponent.ZeroAim(FMax(TimeMod, SightingTime));
 }
 
 simulated final function Rotator GetAimPivot()

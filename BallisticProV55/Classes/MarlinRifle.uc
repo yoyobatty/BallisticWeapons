@@ -92,6 +92,15 @@ exec simulated function SwitchWeaponMode (optional byte ModeNum)
 	super.SwitchWeaponMode(ModeNum);
 }
 
+// Gauss: only a full charge gives the accelerated shot, whatever a client asks for
+function ServerSwitchWeaponMode (byte NewMode)
+{
+	if (bHasGauss && NewMode != 0 && GaussLevel < MaxGaussLevel)
+		return;
+
+	super.ServerSwitchWeaponMode(NewMode);
+}
+
 simulated function BringUp(optional Weapon PrevWeapon)
 {
 	super.BringUp(PrevWeapon);
@@ -153,9 +162,9 @@ simulated function float ChargeBar()
 
 simulated function OnLaserSwitched()
 {
-	if (bLaserOn)
-		ApplyLaserAim();
-	else
+	// Start from the params every time (OnAimParamsChanged applies the laser): this is called more than once per switch.
+	// Before the params are set there is nothing to do, setting them applies the laser
+	if (AimComponent.Params != None)
 		AimComponent.Recalculate();
 }
 
