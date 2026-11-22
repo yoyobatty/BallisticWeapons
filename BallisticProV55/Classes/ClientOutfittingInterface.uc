@@ -191,7 +191,7 @@ function SendWeapons ()
 		
 		//If the current weapon is already in the weapon list, update its Boxes entry to indicate it's in multiple slots
 		if (IsInList(Weaps, Mut.LoadoutGroup1[i], j))
-			Boxes[j] += 2;
+			Boxes[j] = Boxes[j] | 2;
 		else
 		{
 			//Insert weapon at end
@@ -206,7 +206,7 @@ function SendWeapons ()
 			continue;
 		//Third bit
 		if (IsInList(Weaps, Mut.LoadoutGroup2[i], j))
-			Boxes[j] += 4;
+			Boxes[j] = Boxes[j] | 4;
 		else
 		{
 			Weaps[Weaps.length] = Mut.LoadoutGroup2[i];
@@ -219,7 +219,7 @@ function SendWeapons ()
 			continue;
 		//Fourth bit
 		if (IsInList(Weaps, Mut.LoadoutGroup3[i], j))
-			Boxes[j] += 8;
+			Boxes[j] = Boxes[j] | 8;
 		else
 		{
 			Weaps[Weaps.length] = Mut.LoadoutGroup3[i];
@@ -231,7 +231,7 @@ function SendWeapons ()
 		if (Mut.LoadoutGroup4[i] == "")
 			continue;
 		if (IsInList(Weaps, Mut.LoadoutGroup4[i], j))
-			Boxes[j] += 16;
+			Boxes[j] = Boxes[j] | 16;
 		else
 		{
 			Weaps[Weaps.length] = Mut.LoadoutGroup4[i];
@@ -301,6 +301,7 @@ simulated function SortList(byte group_index)
 	local int i, j;
 	local BC_WeaponInfoCache.WeaponInfo WI;
 	local array<BC_WeaponInfoCache.WeaponInfo> SortedWIs;
+	local array<string> Unsorted;
 	local int wiGroup, existingGroup;
 
 	//log("we sortin");
@@ -351,14 +352,20 @@ simulated function SortList(byte group_index)
             }
 
 		}
-        //else 
+		// Not in the cache (not a BW weapon, or it did not load): kept, after the sorted ones
+		else if (GetGroupItem(group_index, i) != "")
+			Unsorted[Unsorted.Length] = GetGroupItem(group_index, i);
+        //else
         //    Log("ClientOutfittingInterface: Failed to load "$ GetGroupItem(group_index, i) $" from cache");
 	}
-	
+
 	for (i = 0; i < SortedWIs.Length; ++i)
     {
 		SetGroupItem(SortedWIs[i].ClassName, group_index, i);
     }
+	// (written over the rest, so the list has no stale copies at its end)
+	for (i = 0; i < Unsorted.Length; ++i)
+		SetGroupItem(Unsorted[i], group_index, SortedWIs.Length + i);
 }
 
 function Initialize(Mut_Outfitting MO, PlayerController P)

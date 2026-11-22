@@ -142,7 +142,8 @@ replication
 {
 	reliable if (Role == ROLE_Authority && !bNetOwner && bNetDirty)
 		GunRotationYaw, GunRotationPitch;
-	reliable if (Role < ROLE_Authority)
+	// Sent again every 0.25 s while unchanged, so a lost one is made up for
+	unreliable if (Role < ROLE_Authority)
 		ServerTurretRotation;
 //	reliable if ( (bNetInitial || bNetDirty) && Role==ROLE_Authority )
 //		bActive;
@@ -445,8 +446,8 @@ function UpdateRocketAcceleration(float DT, float YawChange, float PitchChange)
 
 	if (Controller != None && AIController(Controller) == None)
 		Controller.SetRotation(CameraRotation + Rotation);
-	// GunRotation must be sent from here for listenservers
-	if (level.NetMode == NM_ListenServer)
+	// GunRotation must be sent from here for listenservers, and for bots on any server
+	if (Role == ROLE_Authority && Level.NetMode != NM_Standalone)
 		SendGunRotationToClients();
 	// Server needs to know the new gunrotation
 	// Only when it changed, and now and then anyway in case the server held part of a change back

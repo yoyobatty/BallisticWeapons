@@ -37,8 +37,11 @@ simulated function PostBeginPlay()
 
 function ServerSetBlocked(bool NewValue)
 {
+	if (NewValue && !bCanBlock)
+		return;
 	bBlocked=NewValue;
-	BallisticAttachment(ThirdPersonActor).SetBlocked(NewValue);
+	if (BallisticAttachment(ThirdPersonActor) != None)
+		BallisticAttachment(ThirdPersonActor).SetBlocked(NewValue);
 }
 
 // Melee weapons have no magazine and no reload anims. Starting a reload (e.g. X8 after picking up more knives)
@@ -117,6 +120,10 @@ function AdjustPlayerDamage( out int Damage, Pawn InstigatedBy, Vector HitLocati
 {
 	local class<BallisticDamageType> BDT;
 			
+	// BallisticWeapon.AdjustPlayerDamage is not called from here, so its berserk damage reduction is applied here
+	if (bBerserk && (InstigatedBy == None || InstigatedBy.Controller == None || !InstigatedBy.Controller.SameTeamAs(InstigatorController)))
+		Damage *= 0.75;
+
     if (InstigatedBy == None || InstigatedBy.Controller == None)
         return;
         
