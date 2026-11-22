@@ -11,7 +11,7 @@ class ConfigTab_GameplayPrefs extends ConfigTabBase;
 
 var automated moComboBox		co_ADSHandling, co_ModeMemory;
 var automated moFloatEdit		fl_ZoomTimeMod;
-var automated moCheckbox		ch_WeaponUI, ch_SimpleDeathMessages, ch_LessDisruptiveFlash;
+var automated moCheckbox		ch_WeaponUI, ch_KeyHints, ch_SimpleDeathMessages, ch_LessDisruptiveFlash;
 var automated BWMenuSection	i_Aiming, i_Weapons, i_Screen;	// titled boxes round the rows
 
 function InitComponent(GUIController MyController, GUIComponent MyOwner)
@@ -22,6 +22,7 @@ function InitComponent(GUIController MyController, GUIComponent MyOwner)
 	SectionRow(i_Aiming, fl_ZoomTimeMod);
 	SectionRow(i_Weapons, co_ModeMemory);
 	SectionRow(i_Weapons, ch_WeaponUI);
+	SectionRow(i_Weapons, ch_KeyHints);
 	SectionRow(i_Screen, ch_SimpleDeathMessages);
 	SectionRow(i_Screen, ch_LessDisruptiveFlash);
 }
@@ -49,6 +50,7 @@ function LoadSettings()
 	fl_ZoomTimeMod.SetValue(class'BallisticPlayer'.default.ZoomTimeMod);
 
 	ch_WeaponUI.Checked(class'BallisticPlayer'.default.bUseWeaponUI);
+	ch_KeyHints.Checked(class'BallisticWeapon'.default.bShowKeyHints);
 	ch_SimpleDeathMessages.Checked(class'BallisticDamageType'.default.bSimpleDeathMessages);
 	ch_LessDisruptiveFlash.Checked(class'BallisticDamageType'.default.bLessDisruptiveFlash);
 }
@@ -62,6 +64,7 @@ function SaveSettings()
 	class'BallisticWeapon'.default.ModeHandling			= ModeSaveType(co_ModeMemory.GetIndex());
 	class'BallisticPlayer'.default.ZoomTimeMod			= fl_ZoomTimeMod.GetValue();
 	class'BallisticPlayer'.default.bUseWeaponUI 			= ch_WeaponUI.IsChecked();
+	class'BallisticWeapon'.default.bShowKeyHints			= ch_KeyHints.IsChecked();
 	class'BallisticDamageType'.default.bSimpleDeathMessages	= ch_SimpleDeathMessages.IsChecked();
 	class'BallisticDamageType'.default.bLessDisruptiveFlash	= ch_LessDisruptiveFlash.IsChecked();
 
@@ -76,6 +79,7 @@ function DefaultSettings()
 	co_ModeMemory.SetIndex(0);
 	fl_ZoomTimeMod.SetValue(1.5);
 	ch_WeaponUI.Checked(false); // gets you killed
+	ch_KeyHints.Checked(true);
 	ch_SimpleDeathMessages.Checked(false); // compromise
 	ch_LessDisruptiveFlash.Checked(false);
 }
@@ -162,6 +166,19 @@ defaultproperties
          WinHeight=0.040000
      End Object
      ch_WeaponUI=moCheckBox'ch_WeaponUICheck'
+
+	 Begin Object Class=moCheckBox Name=ch_KeyHintsCheck
+         ComponentJustification=TXTA_Left
+         CaptionWidth=0.900000
+         Caption="Show What The Keys Do When A Gun Is Drawn"
+         OnCreateComponent=ch_KeyHintsCheck.InternalOnCreateComponent
+         IniOption="@Internal"
+         Hint="For a few seconds after you draw a gun, the HUD says what alt fire, Weapon Special and Switch Fire Mode do on it, with your keys."
+         WinTop=0.400000
+         WinLeft=0.250000
+         WinHeight=0.040000
+     End Object
+     ch_KeyHints=moCheckBox'ch_KeyHintsCheck'
 
 	 Begin Object Class=moCheckBox Name=ch_SimpleDeathMessagesCheck
          ComponentJustification=TXTA_Left
