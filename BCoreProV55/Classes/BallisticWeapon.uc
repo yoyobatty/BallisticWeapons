@@ -3904,15 +3904,15 @@ simulated function CommonSwitchWeaponMode(byte NewMode)
 
 	CheckBurstMode();
 
-	// A mode that changes what alt fire does shows the key hints again, with the new alt fire
-	if (Instigator.IsLocallyControlled() && bShowKeyHints && GetAltFireHint() != KeyHintAlt)
-		StartKeyHints();
-
 	// a bot's switch (local on a server) is not the player's choice
 	if (ModeHandling == MR_Last && Instigator.IsLocallyControlled() && Instigator.IsHumanControlled())
     {
         default.LastWeaponMode = CurrentWeaponMode;
     }
+
+	// A mode that changes what alt fire does shows the key hints again, with the new alt fire
+	if (Instigator.IsLocallyControlled() && bShowKeyHints && GetAltFireHint() != KeyHintAlt)
+		StartKeyHints();
 }
 
 simulated function ClientSwitchWeaponMode (byte NewMode)
